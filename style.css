@@ -1,10 +1,75 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* ==================================================================
+   УНИВЕРСАЛЬНЫЙ ЭФФЕКТ НАЖАТИЯ ДЛЯ ВСЕХ КНОПОК САЙТА
+   ================================================================== */
+button, .pick-btn, .tool-btn, .link-btn, .source-btn, .game-play-btn,
+.lightbox-nav, .lightbox-close, .activity-bell-btn, .nav-btn {
+  transition: transform 0.18s cubic-bezier(.22,.9,.3,1), box-shadow 0.18s cubic-bezier(.22,.9,.3,1), filter 0.18s ease;
+}
+button:active:not(:disabled), .pick-btn:active:not(:disabled), .tool-btn:active:not(:disabled),
+.link-btn:active, .source-btn:active, .game-play-btn:active,
+.lightbox-nav:active, .lightbox-close:active, .activity-bell-btn:active, .nav-btn:active {
+  transform: scale(0.92);
+  filter: brightness(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  button, .pick-btn, .tool-btn, .link-btn, .source-btn, .game-play-btn,
+  .lightbox-nav, .lightbox-close, .activity-bell-btn, .nav-btn { transition: none !important; }
+  button:active, .pick-btn:active, .tool-btn:active, .link-btn:active,
+  .source-btn:active, .game-play-btn:active, .lightbox-nav:active,
+  .lightbox-close:active, .activity-bell-btn:active, .nav-btn:active { transform: none !important; }
+}
+
+/* ==================================================================
+   ЧАСТИЦЫ-ЭФФЕКТЫ (разлёт бурундуков/эмодзи при кликах и событиях)
+   ================================================================== */
+#particleLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.fx-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: inline-block;
+  will-change: transform, opacity;
+  animation-name: fxParticleFly;
+  animation-timing-function: cubic-bezier(.17,.84,.44,1);
+  animation-fill-mode: forwards;
+  user-select: none;
+}
+
+@keyframes fxParticleFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.6) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1) rotate(calc(var(--rot) * 0.2));
+  }
+  60% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.95) rotate(calc(var(--rot) * 0.8));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx) * 0.7), calc(-50% + var(--dy) * 0.7 - 6px)) scale(0.7) rotate(var(--rot));
+  }
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   background: linear-gradient(180deg, #fdf6ec 0%, #f7ead6 100%);
   color: #3b2a1a;
   min-height: 100vh;
+  position: relative;
 }
 
 .header {
@@ -15,6 +80,16 @@ body {
 .header h1 {
   font-size: 2.2rem;
   color: #a0522d;
+}
+
+.wiki-chipmunk-link {
+  display: inline-block;
+  text-decoration: none;
+  transition: transform 0.22s cubic-bezier(.22,.9,.3,1);
+}
+
+.wiki-chipmunk-link:hover {
+  transform: scale(1.15);
 }
 
 .subtitle {
@@ -66,11 +141,17 @@ main {
   background: none;
   border: none;
   color: #a0522d;
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
   font-size: 0.85rem;
   margin-left: 6px;
   padding: 0;
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(.22,.9,.3,1), opacity 0.18s;
+}
+.link-btn:hover {
+  transform: scale(1.07);
+  opacity: 0.85;
 }
 
 .activity-bell-btn {
@@ -87,7 +168,7 @@ main {
   cursor: pointer;
   font-size: 1rem;
   vertical-align: middle;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.28s cubic-bezier(.22,.9,.3,1), transform 0.34s cubic-bezier(.22,.9,.3,1);
 }
 
 .activity-bell-btn:hover {
@@ -130,7 +211,7 @@ main {
 }
 
 .activity-bell-btn.bell-bump {
-  animation: bell-bump-anim 0.6s ease;
+  animation: bell-bump-anim 0.6s cubic-bezier(.22,1.4,.36,1);
 }
 
 /* ---------- Онлайн-статус (Supabase Realtime Presence) ---------- */
@@ -146,7 +227,7 @@ main {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   opacity: 0;
   transform: scale(0.6);
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.28s cubic-bezier(.22,.9,.3,1), transform 0.28s cubic-bezier(.22,.9,.3,1);
   pointer-events: none;
 }
 
@@ -166,12 +247,17 @@ main {
   vertical-align: middle;
   opacity: 0;
   transform: scale(0.5);
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.28s cubic-bezier(.22,.9,.3,1), transform 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .online-dot.is-online {
   opacity: 1;
   transform: scale(1);
+}
+
+@keyframes activity-panel-in {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .activity-panel {
@@ -182,6 +268,7 @@ main {
   border-radius: 14px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   overflow: hidden;
+  animation: activity-panel-in 0.32s cubic-bezier(.22,1,.36,1) both;
 }
 
 .activity-panel.hidden {
@@ -218,7 +305,7 @@ main {
   padding: 10px 16px;
   border-bottom: 1px solid rgba(160, 82, 45, 0.08);
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background 0.24s cubic-bezier(.22,.9,.3,1);
 }
 
 .activity-item:last-child {
@@ -291,14 +378,14 @@ main {
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  transition: all 0.15s ease, transform 0.12s ease;
+  transition: all 0.28s cubic-bezier(.22,.9,.3,1), transform 0.24s cubic-bezier(.22,.9,.3,1);
 }
 
 .filter-toggle-btn svg {
   width: 15px;
   height: 15px;
   pointer-events: none;
-  transition: transform 0.2s ease;
+  transition: transform 0.32s cubic-bezier(.22,.9,.3,1);
 }
 
 .filter-toggle-btn:hover {
@@ -333,7 +420,18 @@ main {
   flex-direction: column;
   gap: 10px;
   transform-origin: top center;
-  animation: filterPanelIn 0.22s ease;
+  animation: filterPanelIn 0.32s cubic-bezier(.22,.9,.3,1);
+}
+
+.filter-panel.panel-closing {
+  display: flex !important;
+  animation: filterPanelOut 0.22s cubic-bezier(.4,0,.6,1) forwards;
+  pointer-events: none;
+}
+
+@keyframes filterPanelOut {
+  from { opacity: 1; transform: translateY(0) scaleY(1); }
+  to   { opacity: 0; transform: translateY(-8px) scaleY(0.95); }
 }
 
 @keyframes filterPanelIn {
@@ -370,7 +468,7 @@ main {
   background: #fff;
   color: #5a3a1a;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.28s cubic-bezier(.22,.9,.3,1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -410,7 +508,7 @@ main {
   border-radius: 24px;
   font-size: 1rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .tab-btn:hover {
@@ -439,7 +537,7 @@ main {
   border-radius: 18px;
   font-size: 0.85rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .category-tab:hover {
@@ -467,7 +565,7 @@ main {
   border-radius: 18px;
   font-size: 0.88rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .source-btn:hover {
@@ -567,7 +665,7 @@ main {
   border-radius: 30px;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(160, 82, 45, 0.35);
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: transform 0.28s cubic-bezier(.22,.9,.3,1), background 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .pick-btn:hover {
@@ -630,6 +728,12 @@ main {
 
 .modal.active {
   display: flex;
+  animation: modalOverlayIn 0.28s cubic-bezier(.22,.9,.3,1);
+}
+
+.modal.closing {
+  display: flex;
+  animation: modalOverlayOut 0.22s cubic-bezier(.4,0,.6,1) forwards;
 }
 
 .modal-box {
@@ -639,6 +743,33 @@ main {
   max-width: 380px;
   width: 100%;
   box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal.active .modal-box {
+  animation: modalBoxIn 0.32s cubic-bezier(.22,1.1,.3,1);
+}
+
+.modal.closing .modal-box {
+  animation: modalBoxOut 0.22s cubic-bezier(.4,0,.6,1) forwards;
+}
+
+@keyframes modalOverlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modalOverlayOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes modalBoxIn {
+  from { opacity: 0; transform: scale(0.88) translateY(14px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes modalBoxOut {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to   { opacity: 0; transform: scale(0.92) translateY(8px); }
 }
 
 .modal-box h3 {
@@ -764,7 +895,7 @@ main {
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(160, 82, 45, 0.15);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.28s cubic-bezier(.22,.9,.3,1), box-shadow 0.28s cubic-bezier(.22,.9,.3,1);
   position: relative;
 }
 
@@ -933,6 +1064,12 @@ main {
 
 .lightbox.active {
   display: flex;
+  animation: modalOverlayIn 0.3s cubic-bezier(.22,.9,.3,1);
+}
+
+.lightbox.closing {
+  display: flex;
+  animation: modalOverlayOut 0.24s cubic-bezier(.4,0,.6,1) forwards;
 }
 
 .lightbox-main {
@@ -940,6 +1077,23 @@ main {
   flex-direction: column;
   align-items: center;
   max-width: 100%;
+}
+
+.lightbox.active .lightbox-main {
+  animation: lightboxIn 0.34s cubic-bezier(.22,1.08,.32,1);
+}
+
+.lightbox.closing .lightbox-main {
+  animation: lightboxOut 0.24s cubic-bezier(.4,0,.6,1) forwards;
+}
+
+@keyframes lightboxIn {
+  from { opacity: 0; transform: scale(0.92) translateY(18px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes lightboxOut {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to   { opacity: 0; transform: scale(0.94) translateY(10px); }
 }
 
 .lightbox-close {
@@ -979,7 +1133,7 @@ main {
   border-radius: 20px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.28s cubic-bezier(.22,.9,.3,1), border-color 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .tool-btn:hover {
@@ -1055,7 +1209,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background 0.28s cubic-bezier(.22,.9,.3,1), transform 0.28s cubic-bezier(.22,.9,.3,1);
   pointer-events: auto;
 }
 
@@ -1115,7 +1269,7 @@ main {
   font-size: 0.95rem;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: opacity 0.36s cubic-bezier(.22,.9,.3,1), transform 0.36s cubic-bezier(.22,.9,.3,1);
   z-index: 2000;
 }
 
@@ -1183,7 +1337,7 @@ main {
   border-radius: 10px;
   padding: 5px 10px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.28s cubic-bezier(.22,.9,.3,1);
   color: #f2e2cd;
   text-align: left;
   width: 100%;
@@ -1501,10 +1655,12 @@ main {
   font-weight: 600;
   cursor: pointer;
   padding: 0;
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(.22,.9,.3,1);
 }
 
 .comment-reply-btn:hover {
-  text-decoration: underline;
+  transform: scale(1.1);
 }
 
 .comment-reply-hint {
@@ -2034,20 +2190,24 @@ main {
 
 .owner-tag-link {
   cursor: pointer;
-  text-decoration: underline dotted;
+  text-decoration: none;
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(.22,.9,.3,1);
 }
 
 .owner-tag-link:hover {
-  color: #a0522d;
+  transform: scale(1.07);
 }
 
 .activity-item-actor {
   cursor: pointer;
-  text-decoration: underline dotted;
+  text-decoration: none;
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(.22,.9,.3,1);
 }
 
 .activity-item-actor:hover {
-  color: #a0522d;
+  transform: scale(1.07);
 }
 
 @media (max-width: 600px) {
@@ -2080,7 +2240,7 @@ main {
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(160, 82, 45, 0.15);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.28s cubic-bezier(.22,.9,.3,1), box-shadow 0.28s cubic-bezier(.22,.9,.3,1);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2192,7 +2352,7 @@ main {
   cursor: pointer;
   font-size: 0.93em;
   color: #3b1f08;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.28s, border-color 0.28s;
 }
 
 .text-tool-btn:hover {
@@ -2566,7 +2726,7 @@ main {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: box-shadow 0.18s, transform 0.18s;
+  transition: box-shadow 0.3s, transform 0.3s;
   position: relative;
 }
 
@@ -2679,7 +2839,7 @@ main {
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
+  transition: background 0.28s, transform 0.34s;
   text-decoration: none;
 }
 
@@ -2707,7 +2867,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  transition: background 0.28s;
   font-size: 1rem;
 }
 
@@ -2824,7 +2984,7 @@ main {
   padding: 6px 14px;
   font-size: 0.82rem;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.28s;
   width: 100%;
 }
 
@@ -2891,7 +3051,7 @@ main {
   border-radius: 18px;
   font-size: 0.85rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.28s cubic-bezier(.22,.9,.3,1);
 }
 
 .game-tag-filter-btn:hover { border-color: #a0522d; }
@@ -2942,7 +3102,7 @@ main {
   color: #8a6a4a;
   font-size: 0.87rem;
   font-weight: 600;
-  transition: background 0.15s;
+  transition: background 0.28s;
 }
 
 .game-comments-toggle:hover { background: rgba(160,82,45,0.05); }
@@ -3483,8 +3643,8 @@ body {
 .view-counter { color: var(--text-muted); }
 [data-theme="dark"] .view-counter { color: #5a4030; }
 
-.owner-tag-link:hover { color: var(--accent); }
-.activity-item-actor:hover { color: var(--accent); }
+.owner-tag-link:hover { transform: scale(1.07); }
+.activity-item-actor:hover { transform: scale(1.07); }
 
 .code-display-box {
   background: var(--bg-code-box);
@@ -3519,7 +3679,7 @@ body {
   cursor: pointer;
   font-size: 1rem;
   vertical-align: middle;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.28s cubic-bezier(.22,.9,.3,1), transform 0.34s cubic-bezier(.22,.9,.3,1);
   flex-shrink: 0;
 }
 .theme-toggle-btn:hover {
@@ -3623,8 +3783,8 @@ body {
 .audio-lb-cover.hidden, .audio-lb-cover-fallback.hidden { display: none; }
 
 .audio-lb-title  { font-size: 20px; font-weight: 800; color: var(--text-lightbox, #d8b997); line-height: 1.25; }
-.audio-lb-author { font-size: 13px; color: var(--text-secondary); cursor: pointer; }
-.audio-lb-author:hover { text-decoration: underline; }
+.audio-lb-author { font-size: 13px; color: var(--text-secondary); cursor: pointer; display: inline-block; transition: transform 0.18s cubic-bezier(.22,.9,.3,1); }
+.audio-lb-author:hover { transform: scale(1.06); }
 .audio-lb-date   { font-size: 12px; color: var(--text-lightbox-date, #b89574); }
 .audio-lb-desc   { font-size: 13px; color: var(--text-lightbox, #d8b997); line-height: 1.5; margin-top: 4px; }
 
@@ -3943,7 +4103,7 @@ body {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: .16s ease;
+  transition: .16s cubic-bezier(.22,.9,.3,1);
 }
 .audio-section-nav-btn:hover,
 .audio-section-nav-btn.active {

@@ -6,6 +6,128 @@
   if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
 })();
 
+/* ==================================================================
+   ВИЗУАЛЬНЫЕ ЭФФЕКТЫ: разлёт бурундуков/эмодзи
+   Используется для (а) приятных событий — подарок, разблокировка
+   курымдыка, подписка — и (б) мелкого эффекта при обычном клике.
+   Чистый DOM + CSS-анимация, без канваса; частицы сами себя убирают.
+   ================================================================== */
+const PARTICLE_REDUCE_MOTION =
+  window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function getParticleLayer() {
+  let layer = document.getElementById("particleLayer");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "particleLayer";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(layer);
+  }
+  return layer;
+}
+
+function spawnParticle(x, y, emoji, { spread = 360, distance = 120, size = 20, duration = 700 } = {}) {
+  const layer = getParticleLayer();
+  const el = document.createElement("span");
+  el.className = "fx-particle";
+  el.textContent = emoji;
+  const angle = Math.random() * spread; // равномерно по кругу вокруг курсора
+  const rad = (angle * Math.PI) / 180;
+  const dist = distance * (0.6 + Math.random() * 0.6);
+  const dx = Math.cos(rad) * dist;
+  const dy = Math.sin(rad) * dist;
+  const rot = (Math.random() * 100 - 50).toFixed(0);
+
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+  el.style.fontSize = size + "px";
+  el.style.setProperty("--dx", dx.toFixed(0) + "px");
+  el.style.setProperty("--dy", dy.toFixed(0) + "px");
+  el.style.setProperty("--rot", rot + "deg");
+  el.style.animationDuration = duration + "ms";
+
+  layer.appendChild(el);
+  window.setTimeout(() => el.remove(), duration + 60);
+}
+
+// Небольшой клик-эффект: мелкие бурундуки/эмодзи вылетают из-под курсора.
+// Включается на обычный клик по интерактивным элементам сайта.
+function spawnClickBurst(x, y) {
+  if (PARTICLE_REDUCE_MOTION) return;
+  const emojis = ["🐿️", "🌰", "🐿️"];
+  const count = 2 + Math.floor(Math.random() * 2); // 2-3 штуки — мелочь, не спам
+  for (let i = 0; i < count; i++) {
+    const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+    spawnParticle(x, y, emoji, {
+      spread: 360,
+      distance: 28 + Math.random() * 18,
+      size: 13 + Math.random() * 5,
+      duration: 500 + Math.random() * 200,
+    });
+  }
+}
+
+// Более заметный "праздничный" разлёт — для подарков/разблокировок/подписки
+function burstConfetti(x, y) {
+  if (PARTICLE_REDUCE_MOTION) return;
+  const emojis = ["🐿️", "🎁", "✨", "🌰"];
+  const count = 10;
+  for (let i = 0; i < count; i++) {
+    const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+    spawnParticle(x, y, emoji, {
+      spread: 360,
+      distance: 90 + Math.random() * 90,
+      size: 18 + Math.random() * 10,
+      duration: 750 + Math.random() * 300,
+    });
+  }
+}
+
+// click burst отключён
+
+/* ==================================================================
+   ПЛАВНОЕ ЗАКРЫТИЕ МОДАЛОК/ЛАЙТБОКСОВ
+   MutationObserver следит за всеми .modal и .lightbox: как только у
+   элемента пропадает класс "active" (его снимает существующий код —
+   мы ничего не меняем в логике кнопок), мы на лету возвращаем класс
+   "active" обратно, добавляем "closing" и проигрываем CSS-анимацию
+   выхода (см. .modal.closing / .lightbox.closing в style.css), а уже
+   затем, по завершении анимации, по-настоящему скрываем элемент.
+   ================================================================== */
+(function initSmoothModalClose() {
+  const CLOSE_MS = 260; // чуть больше самой длинной .closing анимации
+
+  function watch(el) {
+    let wasActive = el.classList.contains("active");
+    const mo = new MutationObserver(() => {
+      const isActive = el.classList.contains("active");
+      if (wasActive && !isActive && !el.classList.contains("closing")) {
+        // Код только что закрыл модалку мгновенно — подменяем на анимацию
+        el.classList.add("active", "closing");
+        window.setTimeout(() => {
+          el.classList.remove("active", "closing");
+        }, CLOSE_MS);
+      }
+      wasActive = el.classList.contains("active") && !el.classList.contains("closing");
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  function scan() {
+    document.querySelectorAll(".modal, .lightbox").forEach((el) => {
+      if (!el.__smoothCloseWatched) {
+        el.__smoothCloseWatched = true;
+        watch(el);
+      }
+    });
+  }
+
+
+  scan();
+  // На случай динамически добавляемых модалок в будущем
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+})();
+
 function applyTheme(theme) {
   if (theme === "dark") {
     document.documentElement.setAttribute("data-theme", "dark");
@@ -124,9 +246,23 @@ const filterToggleBtn = document.getElementById("filterToggleBtn");
 const filterPanel = document.getElementById("filterPanel");
 
 if (filterToggleBtn && filterPanel) {
+  let filterClosing = false;
   filterToggleBtn.addEventListener("click", () => {
-    filterPanel.classList.toggle("hidden");
-    filterToggleBtn.classList.toggle("active");
+    if (filterClosing) return;
+    const isOpen = !filterPanel.classList.contains("hidden");
+    if (isOpen) {
+      filterClosing = true;
+      filterToggleBtn.classList.remove("active");
+      filterPanel.classList.add("panel-closing");
+      setTimeout(() => {
+        filterPanel.classList.remove("panel-closing");
+        filterPanel.classList.add("hidden");
+        filterClosing = false;
+      }, 230);
+    } else {
+      filterPanel.classList.remove("hidden");
+      filterToggleBtn.classList.add("active");
+    }
   });
 }
 const whoAmIEl = document.getElementById("whoAmI");
@@ -692,6 +828,12 @@ function showToast(msg) {
   toast.classList.add("show");
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => toast.classList.remove("show"), 2500);
+
+  // Приятные события (подарок, разблокировка, подписка, покупка) —
+  // небольшой разлёт бурундуков/конфетти из центра экрана
+  if (/🎁|🎭|🐿️|✓ Подписан/.test(msg) && !/не удалось|не хватает|нет гиперзадок/i.test(msg)) {
+    burstConfetti(window.innerWidth / 2, window.innerHeight * 0.18);
+  }
 }
 
 /* ---------- Инициализация Supabase ---------- */
@@ -6991,6 +7133,11 @@ function closeAudioLightbox() {
   if (!audioLightbox) return;
   audioLightbox.classList.remove("open");
   document.body.style.overflow = "";
+  const pipActive = audioPipWindow && !audioPipWindow.closed;
+  if (pipActive) {
+    updateAudioPipState();
+    return;
+  }
   stopAudio();
   if (typeof stopPlaylistPlayback === "function") stopPlaylistPlayback();
   currentAudioRecord = null;
